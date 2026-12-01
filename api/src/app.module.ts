@@ -1,4 +1,6 @@
 import { Module } from '@nestjs/common';
+
+import { validateEnv } from './config/env.validation.js';
 import { ConfigModule } from '@nestjs/config';
 import { AppController } from './app.controller.js';
 import { AppService } from './app.service.js';
@@ -14,6 +16,7 @@ import { UsersModule } from './users/users.module.js';
     ConfigModule.forRoot({
       isGlobal: true,
       envFilePath: ['.env', '../.env'],
+      validate: validateEnv,
     }),
     PrismaModule,
     AuthModule,
