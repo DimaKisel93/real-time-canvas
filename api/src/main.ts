@@ -45,8 +45,12 @@ async function bootstrap() {
   SwaggerModule.setup('api', app, document);
 
   const port = process.env.PORT ?? 3000;
-  await app.listen(port);
-  console.log(`API listening on http://localhost:${port}/health`);
-  console.log(`Swagger: http://localhost:${port}/api`);
+  const numericPort = typeof port === 'number' ? port : parseInt(port, 10)
+
+  await app.listen(numericPort);
+  console.log(`API listening on http://localhost:${numericPort}/health`)
+  console.log(`Swagger: http://localhost:${numericPort}/api`)
+
+  app.enableShutdownHooks();
 }
 await bootstrap();
