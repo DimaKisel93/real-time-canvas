@@ -1,5 +1,5 @@
 import { Module } from '@nestjs/common';
-
+import { APP_FILTER } from '@nestjs/core';
 import { validateEnv } from './config/env.validation.js';
 import { ConfigModule } from '@nestjs/config';
 import { AppController } from './app.controller.js';
@@ -10,6 +10,9 @@ import { CanvasModule } from './canvas/canvas.module.js';
 import { ElementsModule } from './elements/elements.module.js';
 import { PrismaModule } from './prisma/prisma.module.js';
 import { UsersModule } from './users/users.module.js';
+import { LoggerModule } from './common/logger/logger.module.js';
+import { ExceptionFilter } from './common/filters/exception.filter.js';
+import { LoggerService } from './common/logger/logger.service.js';
 
 @Module({
   imports: [
@@ -18,6 +21,7 @@ import { UsersModule } from './users/users.module.js';
       envFilePath: ['.env', '../.env'],
       validate: validateEnv,
     }),
+    LoggerModule,
     PrismaModule,
     AuthModule,
     UsersModule,
@@ -26,6 +30,13 @@ import { UsersModule } from './users/users.module.js';
     CanvasModule,
   ],
   controllers: [AppController],
-  providers: [AppService],
+  providers: [
+    AppService,
+    {
+      provide: APP_FILTER,
+      useFactory: (logger: LoggerService) => new ExceptionFilter(logger),
+      inject: [LoggerService],
+    },
+  ],
 })
 export class AppModule {}

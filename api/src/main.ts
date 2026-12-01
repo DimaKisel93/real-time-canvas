@@ -6,6 +6,16 @@ import { AppModule } from './app.module.js';
 async function bootstrap() {
   const app = await NestFactory.create(AppModule);
 
+  app.use(
+    (req: import('express').Request, res: import('express').Response, next: import('express').NextFunction) => {
+      const incoming = (req.headers['x-request-id'] as string) || (req.headers['x-correlation-id'] as string);
+      const id = incoming || require('crypto').randomUUID();
+      req.headers['x-request-id'] = id;
+      res.setHeader('X-Request-Id', id);
+      next();
+    },
+  );
+
   app.enableCors({
     origin: true,
     methods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS'],
