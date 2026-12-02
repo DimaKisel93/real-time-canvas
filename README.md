@@ -2,7 +2,7 @@
 
 FigJam-подобная доска: стикеры, стрелки и комментарии на бесконечном холсте. Несколько пользователей правят одну доску одновременно.
 
-Стек: **NestJS (TypeScript)** · **PostgreSQL** · **Redis** · **Socket.io** · **Prisma** · **BullMQ**.
+Стек: **NestJS (TypeScript)** · **PostgreSQL** · **Redis** · **Socket.io** · **Prisma**.
 
 ## Быстрый старт
 
