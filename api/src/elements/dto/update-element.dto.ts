@@ -50,19 +50,31 @@ export class UpdateElementDto {
   @IsNumber()
   rotation?: number;
 
-  @ApiPropertyOptional({ description: 'Color (hex)', maxLength: 32, example: '#ff0000' })
+  @ApiPropertyOptional({
+    description: 'Color (hex)',
+    maxLength: 32,
+    example: '#ff0000',
+  })
   @IsOptional()
   @IsString()
   @MaxLength(32)
   color?: string;
 
-  @ApiPropertyOptional({ description: 'Text content', maxLength: 4000, example: 'Hello' })
+  @ApiPropertyOptional({
+    description: 'Text content',
+    maxLength: 4000,
+    example: 'Hello',
+  })
   @IsOptional()
   @IsString()
   @MaxLength(4000)
   text?: string;
 
-  @ApiPropertyOptional({ description: 'Custom data', type: Object, example: { key: 'value' } })
+  @ApiPropertyOptional({
+    description: 'Custom data',
+    type: Object,
+    example: { key: 'value' },
+  })
   @IsOptional()
   @IsObject()
   data?: Record<string, unknown>;

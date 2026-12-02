@@ -93,7 +93,10 @@ export class BoardsService {
   }
 
   async update(boardId: string, userId: string, dto: UpdateBoardDto) {
-    await this.assertMember(boardId, userId, [BoardRole.OWNER, BoardRole.EDITOR]);
+    await this.assertMember(boardId, userId, [
+      BoardRole.OWNER,
+      BoardRole.EDITOR,
+    ]);
 
     try {
       return await this.prisma.board.update({

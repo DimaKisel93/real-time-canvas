@@ -2,6 +2,7 @@ import { Test, TestingModule } from '@nestjs/testing';
 import { AppController } from './app.controller.js';
 import { AppService } from './app.service.js';
 import { PrismaService } from './prisma/prisma.service.js';
+import { RedisService } from './redis/redis.service.js';
 
 describe('AppController', () => {
   let appController: AppController;
@@ -14,6 +15,10 @@ describe('AppController', () => {
         {
           provide: PrismaService,
           useValue: { $queryRaw: async () => [] },
+        },
+        {
+          provide: RedisService,
+          useValue: { ping: async () => false },
         },
       ],
     }).compile();

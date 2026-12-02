@@ -1,11 +1,19 @@
 import { Injectable } from '@nestjs/common';
-import { Redis } from 'ioredis';
+import { RedisService } from './redis/redis.service.js';
 import { PrismaService } from './prisma/prisma.service.js';
-import { HEALTH_OK, HEALTH_UNHEALTHY, CHECK_OK, CHECK_ERROR } from './constants/health.constants.js';
+import {
+  HEALTH_OK,
+  HEALTH_UNHEALTHY,
+  CHECK_OK,
+  CHECK_ERROR,
+} from './constants/health.constants.js';
 
 @Injectable()
 export class AppService {
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly redisService: RedisService,
+  ) {}
 
   async getHealth() {
     const [postgresResult, redisResult] = await Promise.allSettled([
@@ -36,20 +44,6 @@ export class AppService {
   }
 
   private async checkRedis(): Promise<boolean> {
-    const redis = new Redis(process.env.REDIS_URL ?? 'redis://localhost:6379', {
-      maxRetriesPerRequest: 1,
-      connectTimeout: 2000,
-      lazyConnect: false,
-    });
-    try {
-      await redis.ping();
-      return true;
-    } finally {
-      try {
-        await redis.quit();
-      } catch {
-        // ignore quit errors on closed connection
-      }
-    }
+    return this.redisService.ping();
   }
 }

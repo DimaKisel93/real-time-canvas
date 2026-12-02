@@ -17,7 +17,11 @@ export class LoggerService {
     });
   }
 
-  info(message: string, context?: Record<string, unknown>, options?: LoggerOptions): void {
+  info(
+    message: string,
+    context?: Record<string, unknown>,
+    options?: LoggerOptions,
+  ): void {
     this.logger.info(
       {
         level: 'info',
@@ -29,7 +33,11 @@ export class LoggerService {
     );
   }
 
-  error(message: string, context?: Record<string, unknown>, options?: LoggerOptions): void {
+  error(
+    message: string,
+    context?: Record<string, unknown>,
+    options?: LoggerOptions,
+  ): void {
     this.logger.error(
       {
         level: 'error',
@@ -41,7 +49,11 @@ export class LoggerService {
     );
   }
 
-  warn(message: string, context?: Record<string, unknown>, options?: LoggerOptions): void {
+  warn(
+    message: string,
+    context?: Record<string, unknown>,
+    options?: LoggerOptions,
+  ): void {
     this.logger.warn(
       {
         level: 'warn',
@@ -53,7 +65,11 @@ export class LoggerService {
     );
   }
 
-  debug(message: string, context?: Record<string, unknown>, options?: LoggerOptions): void {
+  debug(
+    message: string,
+    context?: Record<string, unknown>,
+    options?: LoggerOptions,
+  ): void {
     this.logger.debug(
       {
         level: 'debug',

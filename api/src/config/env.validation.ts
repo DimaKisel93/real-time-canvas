@@ -32,7 +32,9 @@ export function validateEnv(
 
   if (!parsed.success) {
     const details = parsed.error.issues
-      .map((issue) => `  - ${issue.path.join('.') || '(root)'}: ${issue.message}`)
+      .map(
+        (issue) => `  - ${issue.path.join('.') || '(root)'}: ${issue.message}`,
+      )
       .join('\n');
 
     throw new Error(`Invalid environment configuration:\n${details}`);

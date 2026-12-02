@@ -2,7 +2,8 @@ import { describe, expect, it } from 'vitest';
 import { envSchema, validateEnv } from './env.validation.js';
 
 const base = {
-  DATABASE_URL: 'postgresql://rtc:rtc@localhost:5432/realtime_canvas?schema=public',
+  DATABASE_URL:
+    'postgresql://rtc:rtc@localhost:5432/realtime_canvas?schema=public',
   JWT_SECRET: 'change-me-in-production',
 };
 
@@ -27,14 +28,15 @@ describe('validateEnv', () => {
   });
 
   it('throws when DATABASE_URL is missing', () => {
-    expect(() => validateEnv({ JWT_SECRET: 's' })).toThrow(
-      /DATABASE_URL/,
-    );
+    expect(() => validateEnv({ JWT_SECRET: 's' })).toThrow(/DATABASE_URL/);
   });
 
   it('throws when DATABASE_URL uses a wrong scheme', () => {
     expect(() =>
-      validateEnv({ DATABASE_URL: 'mysql://user@localhost/db', JWT_SECRET: 's' }),
+      validateEnv({
+        DATABASE_URL: 'mysql://user@localhost/db',
+        JWT_SECRET: 's',
+      }),
     ).toThrow(/DATABASE_URL/);
   });
 

@@ -7,8 +7,14 @@ async function bootstrap() {
   const app = await NestFactory.create(AppModule);
 
   app.use(
-    (req: import('express').Request, res: import('express').Response, next: import('express').NextFunction) => {
-      const incoming = (req.headers['x-request-id'] as string) || (req.headers['x-correlation-id'] as string);
+    (
+      req: import('express').Request,
+      res: import('express').Response,
+      next: import('express').NextFunction,
+    ) => {
+      const incoming =
+        (req.headers['x-request-id'] as string) ||
+        (req.headers['x-correlation-id'] as string);
       const id = incoming || require('crypto').randomUUID();
       req.headers['x-request-id'] = id;
       res.setHeader('X-Request-Id', id);
@@ -45,11 +51,11 @@ async function bootstrap() {
   SwaggerModule.setup('api', app, document);
 
   const port = process.env.PORT ?? 3000;
-  const numericPort = typeof port === 'number' ? port : parseInt(port, 10)
+  const numericPort = typeof port === 'number' ? port : parseInt(port, 10);
 
   await app.listen(numericPort);
-  console.log(`API listening on http://localhost:${numericPort}/health`)
-  console.log(`Swagger: http://localhost:${numericPort}/api`)
+  console.log(`API listening on http://localhost:${numericPort}/health`);
+  console.log(`Swagger: http://localhost:${numericPort}/api`);
 
   app.enableShutdownHooks();
 }

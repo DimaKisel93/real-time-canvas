@@ -9,6 +9,7 @@ import { BoardsModule } from './boards/boards.module.js';
 import { CanvasModule } from './canvas/canvas.module.js';
 import { ElementsModule } from './elements/elements.module.js';
 import { PrismaModule } from './prisma/prisma.module.js';
+import { RedisModule } from './redis/redis.module.js';
 import { UsersModule } from './users/users.module.js';
 import { LoggerModule } from './common/logger/logger.module.js';
 import { ExceptionFilter } from './common/filters/exception.filter.js';
@@ -23,6 +24,7 @@ import { LoggerService } from './common/logger/logger.service.js';
     }),
     LoggerModule,
     PrismaModule,
+    RedisModule,
     AuthModule,
     UsersModule,
     BoardsModule,

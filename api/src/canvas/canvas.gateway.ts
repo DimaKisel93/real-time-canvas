@@ -75,8 +75,7 @@ export class CanvasGateway
         data.boardIds = new Set();
         next();
       } catch (error) {
-        const message =
-          error instanceof Error ? error.message : 'Unauthorized';
+        const message = error instanceof Error ? error.message : 'Unauthorized';
         next(new Error(message));
       }
     });
