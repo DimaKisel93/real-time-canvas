@@ -2,9 +2,14 @@ import { ValidationPipe } from '@nestjs/common';
 import { NestFactory } from '@nestjs/core';
 import { DocumentBuilder, SwaggerModule } from '@nestjs/swagger';
 import { AppModule } from './app.module.js';
+import { RedisIoAdapter } from './common/adapters/redis-io.adapter.js';
+import { RedisService } from './redis/redis.service.js';
 
 async function bootstrap() {
   const app = await NestFactory.create(AppModule);
+
+  const redisService = app.get(RedisService);
+  app.useWebSocketAdapter(new RedisIoAdapter(app, redisService));
 
   app.use(
     (
