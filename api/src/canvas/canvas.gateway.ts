@@ -22,6 +22,7 @@ import { AuthService } from '../auth/auth.service.js';
 import type { AuthUser } from '../auth/auth.types.js';
 import { BoardsService } from '../boards/boards.service.js';
 import { ElementsService } from '../elements/elements.service.js';
+import { PresenceService } from '../common/presence/presence.service.js';
 import { BoardRoomDto } from './dto/board-room.dto.js';
 import { WsCreateElementDto } from './dto/ws-create-element.dto.js';
 import { WsDeleteElementDto } from './dto/ws-delete-element.dto.js';
@@ -59,6 +60,7 @@ export class CanvasGateway
     private readonly authService: AuthService,
     private readonly boardsService: BoardsService,
     private readonly elementsService: ElementsService,
+    private readonly presenceService: PresenceService,
   ) {}
 
   afterInit(server: Server) {
@@ -94,6 +96,7 @@ export class CanvasGateway
     }
 
     for (const boardId of boardIds) {
+      void this.presenceService.leave(boardId, user.id);
       client.to(boardRoom(boardId)).emit(CanvasEvents.PRESENCE_LEFT, {
         boardId,
         user: this.publicUser(user),
@@ -115,9 +118,17 @@ export class CanvasGateway
     await client.join(boardRoom(body.boardId));
     client.data.boardIds.add(body.boardId);
 
+    await this.presenceService.join(body.boardId, user);
+
+    const online = await this.presenceService.getOnline(body.boardId);
+
     client.to(boardRoom(body.boardId)).emit(CanvasEvents.PRESENCE_JOINED, {
       boardId: body.boardId,
       user: this.publicUser(user),
+    });
+    client.to(boardRoom(body.boardId)).emit(CanvasEvents.PRESENCE_LIST, {
+      boardId: body.boardId,
+      online,
     });
 
     return {
@@ -126,6 +137,7 @@ export class CanvasGateway
       role,
       elements,
       user: this.publicUser(user),
+      online,
     };
   }
 
@@ -138,9 +150,15 @@ export class CanvasGateway
     await client.leave(boardRoom(body.boardId));
     client.data.boardIds.delete(body.boardId);
 
+    await this.presenceService.leave(body.boardId, user.id);
+
     client.to(boardRoom(body.boardId)).emit(CanvasEvents.PRESENCE_LEFT, {
       boardId: body.boardId,
       user: this.publicUser(user),
+    });
+    client.to(boardRoom(body.boardId)).emit(CanvasEvents.PRESENCE_LIST, {
+      boardId: body.boardId,
+      online: await this.presenceService.getOnline(body.boardId),
     });
 
     return {

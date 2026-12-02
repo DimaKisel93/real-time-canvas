@@ -7,6 +7,7 @@ export const CanvasEvents = {
   BOARD_LEFT: 'board:left',
   PRESENCE_JOINED: 'presence:joined',
   PRESENCE_LEFT: 'presence:left',
+  PRESENCE_LIST: 'presence:list',
   ELEMENT_CREATE: 'element:create',
   ELEMENT_UPDATE: 'element:update',
   ELEMENT_DELETE: 'element:delete',

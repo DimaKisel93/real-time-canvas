@@ -4,12 +4,14 @@ import { validateEnv } from './config/env.validation.js';
 import { ConfigModule } from '@nestjs/config';
 import { AppController } from './app.controller.js';
 import { AppService } from './app.service.js';
+import { PresenceService } from './common/presence/presence.service.js';
 import { AuthModule } from './auth/auth.module.js';
 import { BoardsModule } from './boards/boards.module.js';
 import { CanvasModule } from './canvas/canvas.module.js';
 import { ElementsModule } from './elements/elements.module.js';
 import { PrismaModule } from './prisma/prisma.module.js';
 import { RedisModule } from './redis/redis.module.js';
+import { PresenceModule } from './common/presence/presence.module.js';
 import { UsersModule } from './users/users.module.js';
 import { LoggerModule } from './common/logger/logger.module.js';
 import { ExceptionFilter } from './common/filters/exception.filter.js';
@@ -23,6 +25,7 @@ import { LoggerService } from './common/logger/logger.service.js';
       validate: validateEnv,
     }),
     LoggerModule,
+    PresenceModule,
     PrismaModule,
     RedisModule,
     AuthModule,
@@ -34,6 +37,7 @@ import { LoggerService } from './common/logger/logger.service.js';
   controllers: [AppController],
   providers: [
     AppService,
+    PresenceService,
     {
       provide: APP_FILTER,
       useFactory: (logger: LoggerService) => new ExceptionFilter(logger),
