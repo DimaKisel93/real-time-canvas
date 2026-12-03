@@ -16,6 +16,7 @@ import { UsersModule } from './users/users.module.js';
 import { LoggerModule } from './common/logger/logger.module.js';
 import { QueueModule } from './queue/queue.module.js';
 import { QueueService } from './queue/queue.service.js';
+import { SnapshotsModule } from './snapshots/snapshots.module.js';
 import { ExceptionFilter } from './common/filters/exception.filter.js';
 import { LoggerService } from './common/logger/logger.service.js';
 
@@ -36,6 +37,7 @@ import { LoggerService } from './common/logger/logger.service.js';
     BoardsModule,
     ElementsModule,
     CanvasModule,
+    SnapshotsModule,
   ],
   controllers: [AppController],
   providers: [
