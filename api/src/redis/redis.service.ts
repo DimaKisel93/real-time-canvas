@@ -8,7 +8,7 @@ export class RedisService implements OnModuleDestroy {
 
   constructor() {
     this.redis = new Redis(process.env.REDIS_URL ?? 'redis://localhost:6379', {
-      maxRetriesPerRequest: 5,
+      maxRetriesPerRequest: null,
       enableOfflineQueue: true,
       retryStrategy: (times) => Math.min(times * 50, 2000),
     });

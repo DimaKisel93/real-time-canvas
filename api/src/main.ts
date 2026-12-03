@@ -1,6 +1,7 @@
 import { ValidationPipe } from '@nestjs/common';
 import { NestFactory } from '@nestjs/core';
 import { DocumentBuilder, SwaggerModule } from '@nestjs/swagger';
+import { randomUUID } from 'crypto';
 import { AppModule } from './app.module.js';
 import { RedisIoAdapter } from './common/adapters/redis-io.adapter.js';
 import { RedisService } from './redis/redis.service.js';
@@ -20,7 +21,7 @@ async function bootstrap() {
       const incoming =
         (req.headers['x-request-id'] as string) ||
         (req.headers['x-correlation-id'] as string);
-      const id = incoming || require('crypto').randomUUID();
+      const id = incoming || randomUUID();
       req.headers['x-request-id'] = id;
       res.setHeader('X-Request-Id', id);
       next();
