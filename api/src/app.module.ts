@@ -14,6 +14,8 @@ import { RedisModule } from './redis/redis.module.js';
 import { PresenceModule } from './common/presence/presence.module.js';
 import { UsersModule } from './users/users.module.js';
 import { LoggerModule } from './common/logger/logger.module.js';
+import { QueueModule } from './queue/queue.module.js';
+import { QueueService } from './queue/queue.service.js';
 import { ExceptionFilter } from './common/filters/exception.filter.js';
 import { LoggerService } from './common/logger/logger.service.js';
 
@@ -28,6 +30,7 @@ import { LoggerService } from './common/logger/logger.service.js';
     PresenceModule,
     PrismaModule,
     RedisModule,
+    QueueModule,
     AuthModule,
     UsersModule,
     BoardsModule,
@@ -38,6 +41,7 @@ import { LoggerService } from './common/logger/logger.service.js';
   providers: [
     AppService,
     PresenceService,
+    QueueService,
     {
       provide: APP_FILTER,
       useFactory: (logger: LoggerService) => new ExceptionFilter(logger),
