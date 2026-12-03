@@ -75,8 +75,16 @@ export class QueueService implements OnModuleDestroy {
     }
   }
 
-  getQueueStatus(name: QueueName) {
+  async getQueueStatus(name: QueueName) {
     return this.getQueue(name).getJobCounts();
+  }
+
+  async getAllQueueStatuses() {
+    return {
+      snapshots: await this.getQueueStatus(QueueName.SNAPSHOTS),
+      compaction: await this.getQueueStatus(QueueName.COMPACTION),
+      email: await this.getQueueStatus(QueueName.EMAIL),
+    };
   }
 
   async clearQueue(name: QueueName) {
