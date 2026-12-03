@@ -65,11 +65,12 @@ export class PresenceService implements OnModuleDestroy {
     for (const value of Object.values(data)) {
       try {
         const parsed = JSON.parse(value as string);
+        if (!parsed || typeof parsed !== 'object') continue;
         users.push({
           id: parsed.id,
           email: parsed.email,
           displayName: parsed.displayName,
-          joinedAt: new Date(parsed.joinedAt),
+          joinedAt: parsed.joinedAt ? new Date(parsed.joinedAt) : new Date(),
         });
       } catch {
         // skip corrupted entries

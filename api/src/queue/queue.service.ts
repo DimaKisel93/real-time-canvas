@@ -1,5 +1,5 @@
 import { Injectable, OnModuleDestroy, Logger } from '@nestjs/common';
-import { Queue, Worker } from 'bullmq';
+import { type Job, type JobsOptions, Queue, Worker } from 'bullmq';
 import { RedisService } from '../redis/redis.service.js';
 
 export enum QueueName {
@@ -13,10 +13,8 @@ export class QueueService implements OnModuleDestroy {
   private readonly logger = new Logger(QueueService.name);
   private readonly queues: Map<QueueName, Queue> = new Map();
   private readonly workers: Map<QueueName, Worker> = new Map();
-  private readonly redis: RedisService;
 
-  constructor(redis: RedisService) {
-    this.redis = redis;
+  constructor(private readonly redis: RedisService) {
     this.setupQueues();
   }
 
@@ -47,14 +45,14 @@ export class QueueService implements OnModuleDestroy {
     name: QueueName,
     jobName: string,
     data: Record<string, unknown>,
-    opts?: Record<string, unknown>,
+    opts?: JobsOptions,
   ) {
     const queue = this.getQueue(name);
-    await queue.add(jobName, data, opts as any);
+    await queue.add(jobName, data, opts);
     this.logger.log(`Job '${jobName}' added to queue '${name}'`);
   }
 
-  async startWorker(name: QueueName, processor: (job: any) => Promise<void>) {
+  async startWorker(name: QueueName, processor: (job: Job) => Promise<void>) {
     const connection = this.redis.getClient();
     const worker = new Worker(name, processor, { connection });
     this.workers.set(name, worker);
