@@ -50,6 +50,14 @@ export class BoardsController {
     return this.boardsService.update(id, userId, dto);
   }
 
+  @Get(':id/members')
+  members(
+    @Param('id', ParseUUIDPipe) id: string,
+    @CurrentUserId() userId: string,
+  ) {
+    return this.boardsService.getMembers(id, userId);
+  }
+
   @Delete(':id')
   remove(
     @Param('id', ParseUUIDPipe) id: string,

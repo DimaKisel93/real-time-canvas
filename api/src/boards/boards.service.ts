@@ -92,6 +92,30 @@ export class BoardsService {
     return board;
   }
 
+  async getMembers(boardId: string, userId: string) {
+    await this.assertMember(boardId, userId);
+
+    const members = await this.prisma.boardMember.findMany({
+      where: { boardId },
+      select: {
+        id: true,
+        userId: true,
+        role: true,
+        createdAt: true,
+        user: {
+          select: {
+            id: true,
+            email: true,
+            displayName: true,
+          },
+        },
+      },
+      orderBy: { createdAt: 'asc' },
+    });
+
+    return members;
+  }
+
   async update(boardId: string, userId: string, dto: UpdateBoardDto) {
     await this.assertMember(boardId, userId, [
       BoardRole.OWNER,
