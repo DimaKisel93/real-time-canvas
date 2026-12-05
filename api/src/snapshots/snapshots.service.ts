@@ -5,6 +5,7 @@ import {
   OnModuleDestroy,
   Logger,
 } from '@nestjs/common';
+import * as cron from 'node-cron';
 import { BoardsService } from '../boards/boards.service.js';
 import { QueueService, QueueName } from '../queue/queue.service.js';
 import { PrismaService } from '../prisma/prisma.service.js';
@@ -14,19 +15,41 @@ import { type Prisma, CanvasEventType } from '../generated/prisma/client.js';
 export class SnapshotsService implements OnModuleInit, OnModuleDestroy {
   private readonly logger = new Logger(SnapshotsService.name);
 
+  private readonly compactionCronPattern = '0 * * * *';
+  private compactionTask?: cron.ScheduledTask;
+
   constructor(
     private readonly boardsService: BoardsService,
     private readonly queueService: QueueService,
     private readonly prisma: PrismaService,
   ) {}
 
-  onModuleInit() {
+  private async runCompactionAll() {
+    try {
+      const boards = await this.prisma.board.findMany({ select: { id: true } });
+      for (const board of boards) {
+        try {
+          await this.compactBoard(board.id);
+        } catch (err) {
+          this.logger.error(`Compaction failed for board ${board.id}`, err);
+        }
+      }
+    } catch (err) {
+      this.logger.error('Compaction cycle failed', err);
+    }
+  }
+
+  async onModuleInit() {
     this.logger.log('SnapshotsService initialized');
-    void this.registerWorker();
+    await this.registerWorker();
+    await this.startPeriodicCompaction();
   }
 
   onModuleDestroy() {
     this.logger.log('SnapshotsService destroyed');
+    if (this.compactionTask) {
+      this.compactionTask.stop();
+    }
   }
 
   private async registerWorker() {
@@ -36,6 +59,11 @@ export class SnapshotsService implements OnModuleInit, OnModuleDestroy {
         userId: string;
       };
       await this.processSnapshot(boardId, userId);
+    });
+
+    await this.queueService.startWorker(QueueName.COMPACTION, async (job) => {
+      const { boardId } = job.data as { boardId: string };
+      await this.compactBoard(boardId);
     });
   }
 
@@ -157,6 +185,49 @@ export class SnapshotsService implements OnModuleInit, OnModuleDestroy {
       elements: Array.from(elementsById.values()),
       members: state.members,
     };
+  }
+
+  async compactBoard(boardId: string) {
+    await this.processSnapshot(boardId, 'system');
+    const newSnapshot = await this.prisma.canvasSnapshot.findFirst({
+      where: { boardId },
+      orderBy: { sequence: 'desc' },
+    });
+    if (newSnapshot) {
+      await this.prisma.canvasEvent.deleteMany({
+        where: { boardId, createdAt: { lte: newSnapshot.createdAt } },
+      });
+      this.logger.log(
+        `Compacted board ${boardId}: deleted events up to snapshot #${newSnapshot.sequence}`,
+      );
+    }
+  }
+
+  /**
+   * Периодический внешний планировщик (node-cron) для компакции.
+   * Запускает compactBoard для всех досок каждый час в 0-й минут.
+   * Паттерн: "0 * * * *" (каждый час, 0-я минута).
+   */
+  async startPeriodicCompaction() {
+    if (this.compactionTask) {
+      this.logger.log('Periodic compaction cron task already running');
+      return;
+    }
+
+    void this.runCompactionAll();
+
+    this.compactionTask = cron.schedule(
+      this.compactionCronPattern,
+      async () => {
+        this.logger.log('Periodic compaction triggered by cron');
+        void this.runCompactionAll();
+      },
+    );
+
+    this.compactionTask.start();
+    this.logger.log(
+      `Periodic compaction cron started (pattern: ${this.compactionCronPattern})`,
+    );
   }
 
   async getSnapshots(boardId: string) {
