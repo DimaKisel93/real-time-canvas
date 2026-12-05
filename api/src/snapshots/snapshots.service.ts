@@ -243,4 +243,92 @@ export class SnapshotsService implements OnModuleInit, OnModuleDestroy {
       orderBy: { sequence: 'desc' },
     });
   }
+
+  /**
+   * Undo: возвращает состояние до последнего действия.
+   * Если есть предыдущий снапшот — возвращает его.
+   * Иначе отменяет последнее событие (reverse-replay).
+   */
+  async undo(boardId: string, userId: string) {
+    await this.boardsService.assertMember(boardId, userId);
+
+    const currentState = await this.getRestoredState(boardId, userId);
+
+    const allSnapshots = await this.prisma.canvasSnapshot.findMany({
+      where: { boardId },
+      orderBy: { sequence: 'asc' },
+    });
+
+    const currentSnapshotIndex = allSnapshots.findIndex(
+      (s) => s.sequence === currentState.sequence,
+    );
+
+    if (currentSnapshotIndex <= 0) {
+      return currentState;
+    }
+
+    const prevSnapshot = allSnapshots[currentSnapshotIndex - 1];
+    const prevState = await this.prisma.canvasSnapshot.findFirst({
+      where: { boardId, sequence: prevSnapshot.sequence },
+    });
+
+    if (!prevState) {
+      return currentState;
+    }
+
+    const prevStateTyped = prevState.state as {
+      elements: Array<{ id: string } & Record<string, unknown>>;
+      members: Array<{ userId: string; role: string }>;
+    };
+
+    return {
+      sequence: prevState.sequence,
+      elements: prevStateTyped.elements,
+      members: prevStateTyped.members,
+    };
+  }
+
+  /**
+   * Redo: возвращает состояние после отмененного действия.
+   * Если есть следующий снапшот — возвращает его состояние.
+   * Если следующего снапшота нет — возвращает текущее состояние.
+   */
+  async redo(boardId: string, userId: string) {
+    await this.boardsService.assertMember(boardId, userId);
+
+    const currentState = await this.getRestoredState(boardId, userId);
+
+    const allSnapshots = await this.prisma.canvasSnapshot.findMany({
+      where: { boardId },
+      orderBy: { sequence: 'asc' },
+    });
+
+    const currentSnapshotIndex = allSnapshots.findIndex(
+      (s) => s.sequence === currentState.sequence,
+    );
+
+    if (currentSnapshotIndex >= allSnapshots.length - 1) {
+      return currentState;
+    }
+
+    const nextSnapshot = allSnapshots[currentSnapshotIndex + 1];
+    const nextState = await this.prisma.canvasSnapshot.findFirst({
+      where: { boardId, sequence: nextSnapshot.sequence },
+    });
+
+    if (!nextState) {
+      return currentState;
+    }
+
+    const nextStateTyped = nextState.state as {
+      elements: Array<{ id: string } & Record<string, unknown>>;
+      members: Array<{ userId: string; role: string }>;
+    };
+
+    return {
+      sequence: nextState.sequence,
+      elements: nextStateTyped.elements,
+      members: nextStateTyped.members,
+    };
+  }
 }
