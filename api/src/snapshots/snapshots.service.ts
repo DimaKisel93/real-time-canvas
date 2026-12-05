@@ -1,18 +1,21 @@
 import {
   Injectable,
+  NotFoundException,
   OnModuleInit,
   OnModuleDestroy,
   Logger,
 } from '@nestjs/common';
+import { BoardsService } from '../boards/boards.service.js';
 import { QueueService, QueueName } from '../queue/queue.service.js';
 import { PrismaService } from '../prisma/prisma.service.js';
-import { type Prisma } from '../generated/prisma/client.js';
+import { type Prisma, CanvasEventType } from '../generated/prisma/client.js';
 
 @Injectable()
 export class SnapshotsService implements OnModuleInit, OnModuleDestroy {
   private readonly logger = new Logger(SnapshotsService.name);
 
   constructor(
+    private readonly boardsService: BoardsService,
     private readonly queueService: QueueService,
     private readonly prisma: PrismaService,
   ) {}
@@ -104,6 +107,56 @@ export class SnapshotsService implements OnModuleInit, OnModuleDestroy {
     this.logger.log(
       `Snapshot #${nextSequence} created for board ${boardId} (requested by ${userId})`,
     );
+  }
+
+  async getRestoredState(boardId: string, userId: string) {
+    await this.boardsService.assertMember(boardId, userId);
+
+    const snapshot = await this.prisma.canvasSnapshot.findFirst({
+      where: { boardId },
+      orderBy: { sequence: 'desc' },
+    });
+
+    if (!snapshot) {
+      throw new NotFoundException('No snapshot found for board');
+    }
+
+    const state = snapshot.state as {
+      elements: Array<{ id: string } & Record<string, unknown>>;
+      members: Array<{ userId: string; role: string }>;
+    };
+
+    const events = await this.prisma.canvasEvent.findMany({
+      where: { boardId, createdAt: { gt: snapshot.createdAt } },
+      orderBy: { createdAt: 'asc' },
+    });
+
+    const elementsById = new Map<
+      string,
+      { id: string } & Record<string, unknown>
+    >(state.elements.map((el) => [el.id, el]));
+
+    for (const event of events) {
+      if (event.type === CanvasEventType.ELEMENT_CREATED) {
+        const el = event.payload as { id: string } & Record<string, unknown>;
+        if (el && typeof el.id === 'string') {
+          elementsById.set(el.id, el);
+        }
+      } else if (event.type === CanvasEventType.ELEMENT_DELETED) {
+        elementsById.delete(event.elementId as string);
+      } else {
+        const el = elementsById.get(event.elementId as string);
+        if (el) {
+          Object.assign(el, event.payload as Record<string, unknown>);
+        }
+      }
+    }
+
+    return {
+      sequence: snapshot.sequence,
+      elements: Array.from(elementsById.values()),
+      members: state.members,
+    };
   }
 
   async getSnapshots(boardId: string) {

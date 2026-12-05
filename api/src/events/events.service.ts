@@ -1,8 +1,4 @@
-import {
-  ForbiddenException,
-  Injectable,
-  NotFoundException,
-} from '@nestjs/common';
+import { Injectable, NotFoundException } from '@nestjs/common';
 import { BoardsService } from '../boards/boards.service.js';
 import { PrismaService } from '../prisma/prisma.service.js';
 import type { CanvasEvent } from '../generated/prisma/client.js';
