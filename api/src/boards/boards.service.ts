@@ -141,6 +141,38 @@ export class BoardsService {
     return { success: true };
   }
 
+  async removeMember(boardId: string, targetUserId: string, userId: string) {
+    await this.assertMember(boardId, userId, [BoardRole.OWNER]);
+
+    if (targetUserId === userId) {
+      throw new ForbiddenException('Cannot remove yourself');
+    }
+
+    const target = await this.prisma.boardMember.findUnique({
+      where: { boardId_userId: { boardId, userId: targetUserId } },
+      select: { id: true, role: true },
+    });
+
+    if (!target) {
+      throw new NotFoundException('Target user not a member of board');
+    }
+
+    if (target.role === BoardRole.OWNER) {
+      const owners = await this.prisma.boardMember.count({
+        where: { boardId, role: BoardRole.OWNER },
+      });
+      if (owners <= 1) {
+        throw new ForbiddenException('Cannot remove the last owner');
+      }
+    }
+
+    await this.prisma.boardMember.delete({
+      where: { boardId_userId: { boardId, userId: targetUserId } },
+    });
+
+    return { success: true };
+  }
+
   async update(boardId: string, userId: string, dto: UpdateBoardDto) {
     await this.assertMember(boardId, userId, [
       BoardRole.OWNER,

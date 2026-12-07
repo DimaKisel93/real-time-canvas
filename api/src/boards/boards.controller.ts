@@ -74,6 +74,15 @@ export class BoardsController {
     );
   }
 
+  @Delete(':id/members/:userId')
+  removeMember(
+    @Param('id', ParseUUIDPipe) id: string,
+    @Param('userId', ParseUUIDPipe) userId: string,
+    @CurrentUserId() currentUserId: string,
+  ) {
+    return this.boardsService.removeMember(id, userId, currentUserId);
+  }
+
   @Delete(':id')
   remove(
     @Param('id', ParseUUIDPipe) id: string,
