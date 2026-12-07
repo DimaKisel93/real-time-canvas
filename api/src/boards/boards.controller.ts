@@ -7,6 +7,7 @@ import {
   ParseUUIDPipe,
   Patch,
   Post,
+  Query,
 } from '@nestjs/common';
 import { CurrentUserId } from '../common/decorators/current-user-id.decorator.js';
 import { BoardsService } from './boards.service.js';
@@ -15,6 +16,7 @@ import { JoinBoardDto } from './dto/join-board.dto.js';
 import { UpdateBoardDto } from './dto/update-board.dto.js';
 import { UpdateMemberRoleDto } from './dto/update-member-role.dto.js';
 import { RegenerateInviteDto } from './dto/regenerate-invite.dto.js';
+import { BoardsQueryDto } from './dto/boards-query.dto.js';
 
 @Controller('boards')
 export class BoardsController {
@@ -26,8 +28,8 @@ export class BoardsController {
   }
 
   @Get()
-  findAll(@CurrentUserId() userId: string) {
-    return this.boardsService.findAllForUser(userId);
+  findAll(@CurrentUserId() userId: string, @Query() query: BoardsQueryDto) {
+    return this.boardsService.findAllForUser(userId, query.page, query.limit);
   }
 
   @Post('join')

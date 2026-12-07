@@ -4,7 +4,7 @@ import {
   NotFoundException,
 } from '@nestjs/common';
 import { randomUUID } from 'node:crypto';
-import { BoardRole } from '../generated/prisma/client.js';
+import { BoardRole, Visibility } from '../generated/prisma/client.js';
 import { PrismaService } from '../prisma/prisma.service.js';
 import { UsersService } from '../users/users.service.js';
 import type { CreateBoardDto } from './dto/create-board.dto.js';
@@ -15,6 +15,7 @@ const boardSelect = {
   id: true,
   title: true,
   inviteCode: true,
+  visibility: true,
   createdById: true,
   createdAt: true,
   updatedAt: true,
@@ -33,6 +34,7 @@ export class BoardsService {
     return this.prisma.board.create({
       data: {
         title: dto.title,
+        visibility: dto.visibility ?? Visibility.PUBLIC,
         createdById: userId,
         members: {
           create: {
@@ -45,16 +47,37 @@ export class BoardsService {
     });
   }
 
-  async findAllForUser(userId: string) {
+  async findAllForUser(userId: string, page?: number, limit?: number) {
     await this.usersService.assertExists(userId);
 
-    return this.prisma.board.findMany({
-      where: {
-        members: { some: { userId } },
-      },
-      select: boardSelect,
-      orderBy: { updatedAt: 'desc' },
-    });
+    const skip = page && limit ? (page - 1) * limit : undefined;
+
+    const wherePrivate = {
+      members: { some: { userId } },
+      visibility: Visibility.PRIVATE,
+    };
+    const wherePublic = {
+      visibility: Visibility.PUBLIC,
+    };
+
+    const [boards, total] = await Promise.all([
+      this.prisma.board.findMany({
+        where: {
+          OR: [wherePrivate, wherePublic],
+        },
+        select: boardSelect,
+        orderBy: { updatedAt: 'desc' },
+        skip,
+        take: limit,
+      }),
+      this.prisma.board.count({
+        where: {
+          OR: [wherePrivate, wherePublic],
+        },
+      }),
+    ]);
+
+    return { boards, total };
   }
 
   async findOne(boardId: string, userId: string) {
@@ -219,7 +242,12 @@ export class BoardsService {
     try {
       return await this.prisma.board.update({
         where: { id: boardId },
-        data: { title: dto.title },
+        data: {
+          ...(dto.title !== undefined ? { title: dto.title } : {}),
+          ...(dto.visibility !== undefined
+            ? { visibility: dto.visibility }
+            : {}),
+        },
         select: boardSelect,
       });
     } catch {

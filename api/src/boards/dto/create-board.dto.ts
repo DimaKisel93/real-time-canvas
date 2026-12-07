@@ -1,5 +1,11 @@
-import { IsString, MaxLength, MinLength } from 'class-validator';
-import { ApiProperty } from '@nestjs/swagger';
+import {
+  IsIn,
+  IsOptional,
+  IsString,
+  MaxLength,
+  MinLength,
+} from 'class-validator';
+import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 
 export class CreateBoardDto {
   @ApiProperty({
@@ -12,4 +18,14 @@ export class CreateBoardDto {
   @MinLength(1)
   @MaxLength(120)
   title!: string;
+
+  @ApiPropertyOptional({
+    enum: ['PUBLIC', 'PRIVATE'],
+    description: 'Board visibility',
+    example: 'PUBLIC',
+  })
+  @IsOptional()
+  @IsString()
+  @IsIn(['PUBLIC', 'PRIVATE'])
+  visibility?: 'PUBLIC' | 'PRIVATE' = 'PUBLIC';
 }

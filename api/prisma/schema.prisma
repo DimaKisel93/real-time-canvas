@@ -7,6 +7,11 @@ datasource db {
   provider = "postgresql"
 }
 
+enum Visibility {
+  PUBLIC
+  PRIVATE
+}
+
 enum BoardRole {
   OWNER
   EDITOR
@@ -47,6 +52,7 @@ model Board {
   title       String
   /// Shareable invite token for join-by-link.
   inviteCode  String   @unique @default(uuid())
+  visibility    Visibility @default(PUBLIC)
   createdById String
   createdAt   DateTime @default(now())
   updatedAt   DateTime @updatedAt
