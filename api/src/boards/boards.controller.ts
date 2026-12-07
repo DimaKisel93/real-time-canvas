@@ -13,6 +13,7 @@ import { BoardsService } from './boards.service.js';
 import { CreateBoardDto } from './dto/create-board.dto.js';
 import { JoinBoardDto } from './dto/join-board.dto.js';
 import { UpdateBoardDto } from './dto/update-board.dto.js';
+import { UpdateMemberRoleDto } from './dto/update-member-role.dto.js';
 
 @Controller('boards')
 export class BoardsController {
@@ -56,6 +57,21 @@ export class BoardsController {
     @CurrentUserId() userId: string,
   ) {
     return this.boardsService.getMembers(id, userId);
+  }
+
+  @Patch(':id/members/:userId')
+  updateMemberRole(
+    @Param('id', ParseUUIDPipe) id: string,
+    @Param('userId', ParseUUIDPipe) userId: string,
+    @CurrentUserId() currentUserId: string,
+    @Body() dto: UpdateMemberRoleDto,
+  ) {
+    return this.boardsService.updateMemberRole(
+      id,
+      userId,
+      currentUserId,
+      dto.role,
+    );
   }
 
   @Delete(':id')

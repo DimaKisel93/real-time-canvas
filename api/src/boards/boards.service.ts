@@ -116,6 +116,31 @@ export class BoardsService {
     return members;
   }
 
+  async updateMemberRole(
+    boardId: string,
+    targetUserId: string,
+    userId: string,
+    newRole: BoardRole,
+  ) {
+    await this.assertMember(boardId, userId, [BoardRole.OWNER]);
+
+    const target = await this.prisma.boardMember.findUnique({
+      where: { boardId_userId: { boardId, userId: targetUserId } },
+      select: { id: true },
+    });
+
+    if (!target) {
+      throw new NotFoundException('Target user not a member of board');
+    }
+
+    await this.prisma.boardMember.update({
+      where: { boardId_userId: { boardId, userId: targetUserId } },
+      data: { role: newRole },
+    });
+
+    return { success: true };
+  }
+
   async update(boardId: string, userId: string, dto: UpdateBoardDto) {
     await this.assertMember(boardId, userId, [
       BoardRole.OWNER,
