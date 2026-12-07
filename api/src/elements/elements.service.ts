@@ -1,4 +1,5 @@
 import {
+  BadRequestException,
   ConflictException,
   Injectable,
   NotFoundException,
@@ -6,6 +7,7 @@ import {
 import {
   BoardRole,
   CanvasEventType,
+  ElementType,
   type Prisma,
 } from '../generated/prisma/client.js';
 import { BoardsService } from '../boards/boards.service.js';
@@ -39,6 +41,10 @@ export class ElementsService {
       BoardRole.OWNER,
       BoardRole.EDITOR,
     ]);
+
+    if (dto.data !== undefined) {
+      this.validateElementData(dto.type, dto.data);
+    }
 
     return this.prisma.$transaction(async (tx) => {
       const element = await tx.canvasElement.create({
@@ -84,6 +90,16 @@ export class ElementsService {
     ]);
 
     const { version, ...patch } = dto;
+
+    if (patch.data !== undefined) {
+      const current = await this.prisma.canvasElement.findFirst({
+        where: { id: elementId, boardId },
+        select: { type: true },
+      });
+      if (current) {
+        this.validateElementData(current.type, patch.data);
+      }
+    }
 
     const result = await this.prisma.$transaction(async (tx) => {
       const updated = await tx.canvasElement.updateMany({
@@ -199,5 +215,27 @@ export class ElementsService {
     }
 
     return element;
+  }
+
+  private validateElementData(
+    type: ElementType,
+    data: Record<string, unknown>,
+  ) {
+    if (type === ElementType.ARROW) {
+      const requiredCoords = ['x1', 'y1', 'x2', 'y2'];
+      for (const key of requiredCoords) {
+        if (typeof data[key] !== 'number') {
+          throw new BadRequestException(
+            `For ARROW elements, data must contain numeric field "${key}"`,
+          );
+        }
+      }
+    } else if (type === ElementType.COMMENT) {
+      if (typeof data.parentId !== 'string') {
+        throw new BadRequestException(
+          'For COMMENT elements, data must contain parentId as string',
+        );
+      }
+    }
   }
 }
