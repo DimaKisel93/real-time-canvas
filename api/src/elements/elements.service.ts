@@ -13,6 +13,7 @@ import {
 import { BoardsService } from '../boards/boards.service.js';
 import { PrismaService } from '../prisma/prisma.service.js';
 import type { CreateElementDto } from './dto/create-element.dto.js';
+import type { CreateCommentDto } from './dto/create-comment.dto.js';
 import type { UpdateElementDto } from './dto/update-element.dto.js';
 
 @Injectable()
@@ -34,6 +35,101 @@ export class ElementsService {
   async findOne(boardId: string, elementId: string, userId: string) {
     await this.boardsService.assertMember(boardId, userId);
     return this.getActiveElement(boardId, elementId);
+  }
+
+  async createComment(boardId: string, userId: string, dto: CreateCommentDto) {
+    await this.boardsService.assertMember(boardId, userId, [
+      BoardRole.OWNER,
+      BoardRole.EDITOR,
+    ]);
+
+    const data: Record<string, unknown> = {
+      text: dto.text,
+      status: dto.status ?? 'open',
+    };
+
+    if (dto.parentId) {
+      const parent = await this.prisma.canvasElement.findFirst({
+        where: { id: dto.parentId, boardId, type: ElementType.COMMENT },
+        select: { id: true },
+      });
+
+      if (!parent) {
+        throw new NotFoundException('Parent comment not found');
+      }
+
+      data.parentId = dto.parentId;
+    }
+
+    const x = dto.x ?? 0;
+    const y = dto.y ?? 0;
+
+    return this.prisma.$transaction(async (tx) => {
+      const element = await tx.canvasElement.create({
+        data: {
+          boardId,
+          createdById: userId,
+          type: ElementType.COMMENT,
+          x,
+          y,
+          text: dto.text,
+          data: data as unknown as Prisma.InputJsonValue,
+        },
+      });
+
+      await tx.canvasEvent.create({
+        data: {
+          boardId,
+          elementId: element.id,
+          userId,
+          type: CanvasEventType.ELEMENT_CREATED,
+          payload: element as unknown as Prisma.InputJsonValue,
+          version: element.version,
+        },
+      });
+
+      return element;
+    });
+  }
+
+  async resolveComment(boardId: string, commentId: string, userId: string) {
+    await this.boardsService.assertMember(boardId, userId, [
+      BoardRole.OWNER,
+      BoardRole.EDITOR,
+    ]);
+
+    const element = await this.prisma.canvasElement.findFirst({
+      where: { id: commentId, boardId, type: ElementType.COMMENT },
+      select: { id: true, data: true },
+    });
+
+    if (!element) {
+      throw new NotFoundException('Comment not found');
+    }
+
+    const currentData = (element.data as Record<string, unknown> | null) ?? {};
+    const nextData = { ...currentData, status: 'resolved' };
+
+    const updated = await this.prisma.canvasElement.update({
+      where: { id: commentId },
+      data: {
+        data: nextData as unknown as Prisma.InputJsonValue,
+        version: { increment: 1 },
+      },
+    });
+
+    await this.prisma.canvasEvent.create({
+      data: {
+        boardId,
+        elementId: commentId,
+        userId,
+        type: CanvasEventType.ELEMENT_UPDATED,
+        payload: { status: 'resolved' } as Prisma.InputJsonValue,
+        version: updated.version,
+      },
+    });
+
+    return { ...updated, data: nextData };
   }
 
   async create(boardId: string, userId: string, dto: CreateElementDto) {
@@ -231,9 +327,18 @@ export class ElementsService {
         }
       }
     } else if (type === ElementType.COMMENT) {
-      if (typeof data.parentId !== 'string') {
+      if (data.parentId !== undefined && typeof data.parentId !== 'string') {
         throw new BadRequestException(
-          'For COMMENT elements, data must contain parentId as string',
+          'For COMMENT elements, data.parentId must be a string',
+        );
+      }
+      if (
+        typeof data.status !== 'undefined' &&
+        data.status !== 'open' &&
+        data.status !== 'resolved'
+      ) {
+        throw new BadRequestException(
+          'For COMMENT elements, data.status must be "open" or "resolved"',
         );
       }
     }

@@ -10,6 +10,7 @@ import {
 } from '@nestjs/common';
 import { CurrentUserId } from '../common/decorators/current-user-id.decorator.js';
 import { CreateElementDto } from './dto/create-element.dto.js';
+import { CreateCommentDto } from './dto/create-comment.dto.js';
 import { UpdateElementDto } from './dto/update-element.dto.js';
 import { ElementsService } from './elements.service.js';
 
@@ -60,5 +61,23 @@ export class ElementsController {
     @CurrentUserId() userId: string,
   ) {
     return this.elementsService.remove(boardId, elementId, userId);
+  }
+
+  @Post('comments')
+  createComment(
+    @Param('boardId', ParseUUIDPipe) boardId: string,
+    @CurrentUserId() userId: string,
+    @Body() dto: CreateCommentDto,
+  ) {
+    return this.elementsService.createComment(boardId, userId, dto);
+  }
+
+  @Patch('comments/:commentId/resolve')
+  resolveComment(
+    @Param('boardId', ParseUUIDPipe) boardId: string,
+    @Param('commentId', ParseUUIDPipe) commentId: string,
+    @CurrentUserId() userId: string,
+  ) {
+    return this.elementsService.resolveComment(boardId, commentId, userId);
   }
 }
