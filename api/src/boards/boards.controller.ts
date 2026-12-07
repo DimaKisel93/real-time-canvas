@@ -14,6 +14,7 @@ import { CreateBoardDto } from './dto/create-board.dto.js';
 import { JoinBoardDto } from './dto/join-board.dto.js';
 import { UpdateBoardDto } from './dto/update-board.dto.js';
 import { UpdateMemberRoleDto } from './dto/update-member-role.dto.js';
+import { RegenerateInviteDto } from './dto/regenerate-invite.dto.js';
 
 @Controller('boards')
 export class BoardsController {
@@ -32,6 +33,19 @@ export class BoardsController {
   @Post('join')
   join(@CurrentUserId() userId: string, @Body() dto: JoinBoardDto) {
     return this.boardsService.join(userId, dto);
+  }
+
+  @Post(':id/invite/regenerate')
+  regenerateInviteCode(
+    @Param('id', ParseUUIDPipe) id: string,
+    @CurrentUserId() currentUserId: string,
+    @Body() dto: RegenerateInviteDto,
+  ) {
+    return this.boardsService.regenerateInviteCode(
+      id,
+      currentUserId,
+      dto.inviteCode,
+    );
   }
 
   @Get(':id')

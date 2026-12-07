@@ -3,6 +3,7 @@ import {
   Injectable,
   NotFoundException,
 } from '@nestjs/common';
+import { randomUUID } from 'node:crypto';
 import { BoardRole } from '../generated/prisma/client.js';
 import { PrismaService } from '../prisma/prisma.service.js';
 import { UsersService } from '../users/users.service.js';
@@ -171,6 +172,42 @@ export class BoardsService {
     });
 
     return { success: true };
+  }
+
+  async regenerateInviteCode(
+    boardId: string,
+    userId: string,
+    newInviteCode?: string,
+  ) {
+    await this.assertMember(boardId, userId, [BoardRole.OWNER]);
+
+    const board = await this.prisma.board.findUnique({
+      where: { id: boardId },
+      select: boardSelect,
+    });
+
+    if (!board) {
+      throw new NotFoundException('Board not found');
+    }
+
+    if (newInviteCode && newInviteCode !== board.inviteCode) {
+      const updated = await this.prisma.board.update({
+        where: { id: boardId },
+        data: { inviteCode: newInviteCode },
+        select: boardSelect,
+      });
+      return updated;
+    }
+
+    const newCode = randomUUID();
+
+    await this.prisma.board.update({
+      where: { id: boardId },
+      data: { inviteCode: newCode },
+      select: boardSelect,
+    });
+
+    return board;
   }
 
   async update(boardId: string, userId: string, dto: UpdateBoardDto) {
