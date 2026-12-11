@@ -261,6 +261,16 @@ export class CanvasGateway
         userId: user.id,
       });
 
+      for (const arrowId of result.deletedArrowIds ?? []) {
+        client.to(boardRoom(body.boardId)).emit(CanvasEvents.ELEMENT_DELETED, {
+          boardId: body.boardId,
+          id: arrowId,
+          deleted: true,
+          causeElementId: result.id,
+          userId: user.id,
+        });
+      }
+
       return { ok: true as const, ...result };
     } catch (error) {
       throw this.toWsException(error);

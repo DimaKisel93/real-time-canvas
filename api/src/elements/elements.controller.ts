@@ -11,6 +11,8 @@ import {
 import { CurrentUserId } from '../common/decorators/current-user-id.decorator.js';
 import { CreateElementDto } from './dto/create-element.dto.js';
 import { CreateCommentDto } from './dto/create-comment.dto.js';
+import { CreateArrowDto } from './dto/create-arrow.dto.js';
+import { UpdateArrowDto } from './dto/update-arrow.dto.js';
 import { UpdateElementDto } from './dto/update-element.dto.js';
 import { ElementsService } from './elements.service.js';
 
@@ -61,6 +63,25 @@ export class ElementsController {
     @CurrentUserId() userId: string,
   ) {
     return this.elementsService.remove(boardId, elementId, userId);
+  }
+
+  @Post('arrows')
+  createArrow(
+    @Param('boardId', ParseUUIDPipe) boardId: string,
+    @CurrentUserId() userId: string,
+    @Body() dto: CreateArrowDto,
+  ) {
+    return this.elementsService.createArrow(boardId, userId, dto);
+  }
+
+  @Patch('arrows/:arrowId')
+  updateArrow(
+    @Param('boardId', ParseUUIDPipe) boardId: string,
+    @Param('arrowId', ParseUUIDPipe) arrowId: string,
+    @CurrentUserId() userId: string,
+    @Body() dto: UpdateArrowDto,
+  ) {
+    return this.elementsService.updateArrow(boardId, arrowId, userId, dto);
   }
 
   @Post('comments')
