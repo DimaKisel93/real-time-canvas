@@ -65,6 +65,15 @@ export class ElementsController {
     return this.elementsService.remove(boardId, elementId, userId);
   }
 
+  @Post(':elementId/restore')
+  restore(
+    @Param('boardId', ParseUUIDPipe) boardId: string,
+    @Param('elementId', ParseUUIDPipe) elementId: string,
+    @CurrentUserId() userId: string,
+  ) {
+    return this.elementsService.restore(boardId, elementId, userId);
+  }
+
   @Post('arrows')
   createArrow(
     @Param('boardId', ParseUUIDPipe) boardId: string,

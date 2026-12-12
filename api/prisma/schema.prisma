@@ -29,6 +29,7 @@ enum CanvasEventType {
   ELEMENT_MOVED
   ELEMENT_UPDATED
   ELEMENT_DELETED
+  ELEMENT_RESTORED
 }
 
 model User {

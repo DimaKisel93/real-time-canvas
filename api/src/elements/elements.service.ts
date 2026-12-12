@@ -789,4 +789,47 @@ export class ElementsService {
 
     return deletedArrowIds;
   }
+  async restore(boardId: string, elementId: string, userId: string) {
+    await this.boardsService.assertMember(boardId, userId, [
+      BoardRole.OWNER,
+      BoardRole.EDITOR,
+    ]);
+
+    const element = await this.prisma.canvasElement.findFirst({
+      where: { id: elementId, boardId },
+    });
+
+    if (!element) {
+      throw new NotFoundException('Element not found');
+    }
+
+    if (!element.deletedAt) {
+      throw new BadRequestException('Element is not soft-deleted');
+    }
+
+    const updated = await this.prisma.$transaction(async (tx) => {
+      const result = await tx.canvasElement.update({
+        where: { id: elementId },
+        data: {
+          deletedAt: null,
+          version: { increment: 1 },
+        },
+      });
+
+      await tx.canvasEvent.create({
+        data: {
+          boardId,
+          elementId,
+          userId,
+          type: CanvasEventType.ELEMENT_UPDATED,
+          payload: { restored: true } as Prisma.InputJsonValue,
+          version: result.version,
+        },
+      });
+
+      return result;
+    });
+
+    return updated;
+  }
 }
