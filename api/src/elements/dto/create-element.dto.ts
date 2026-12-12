@@ -1,6 +1,7 @@
 import { Type } from 'class-transformer';
 import {
   IsEnum,
+  IsInt,
   IsNumber,
   IsObject,
   IsOptional,
@@ -49,6 +50,16 @@ export class CreateElementDto {
   @Type(() => Number)
   @IsNumber()
   rotation?: number;
+
+  @ApiPropertyOptional({
+    description:
+      'Z-index (layer order; lower renders below higher ones). Defaults to the topmost layer (current max + 1).',
+    example: 10,
+  })
+  @IsOptional()
+  @Type(() => Number)
+  @IsInt()
+  zIndex?: number;
 
   @ApiPropertyOptional({
     description: 'Color (hex)',

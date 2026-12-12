@@ -1,4 +1,11 @@
-import { IsOptional, IsString, IsUUID, MaxLength } from 'class-validator';
+import { Type } from 'class-transformer';
+import {
+  IsInt,
+  IsOptional,
+  IsString,
+  IsUUID,
+  MaxLength,
+} from 'class-validator';
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 
 export class CreateCommentDto {
@@ -30,4 +37,14 @@ export class CreateCommentDto {
   @IsOptional()
   @IsString()
   status?: 'open' | 'resolved' = 'open';
+
+  @ApiPropertyOptional({
+    description:
+      'Z-index (layer order; lower renders below higher ones). Defaults to the topmost layer (current max + 1).',
+    example: 10,
+  })
+  @IsOptional()
+  @Type(() => Number)
+  @IsInt()
+  zIndex?: number;
 }

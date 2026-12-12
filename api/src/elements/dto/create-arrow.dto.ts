@@ -1,6 +1,7 @@
 import { Type } from 'class-transformer';
 import {
   IsIn,
+  IsInt,
   IsNumber,
   IsOptional,
   IsString,
@@ -65,4 +66,14 @@ export class CreateArrowDto {
   @IsOptional()
   @IsIn(['solid', 'dashed', 'dotted'])
   lineStyle?: 'solid' | 'dashed' | 'dotted';
+
+  @ApiPropertyOptional({
+    description:
+      'Z-index (layer order; lower renders below higher ones). Defaults to the topmost layer (current max + 1).',
+    example: 10,
+  })
+  @IsOptional()
+  @Type(() => Number)
+  @IsInt()
+  zIndex?: number;
 }

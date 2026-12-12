@@ -104,7 +104,7 @@ export class BoardsService {
         },
         elements: {
           where: { deletedAt: null },
-          orderBy: { createdAt: 'asc' },
+          orderBy: [{ zIndex: 'asc' }, { createdAt: 'asc' }, { id: 'asc' }],
         },
       },
     });

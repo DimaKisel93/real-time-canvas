@@ -92,6 +92,8 @@ model CanvasElement {
   width       Float       @default(200)
   height      Float       @default(120)
   rotation    Float       @default(0)
+  /// Layer order: lower values render below higher ones; ties break by createdAt.
+  zIndex      Int         @default(0)
   color       String      @default("#FFE566")
   text        String?
   /// Type-specific payload (arrow endpoints, comment parent, etc.)
@@ -105,7 +107,7 @@ model CanvasElement {
   board     Board @relation(fields: [boardId], references: [id], onDelete: Cascade)
   createdBy User  @relation(fields: [createdById], references: [id], onDelete: Restrict)
 
-  @@index([boardId, deletedAt])
+  @@index([boardId, deletedAt, zIndex, createdAt])
   @@map("canvas_elements")
 }
 

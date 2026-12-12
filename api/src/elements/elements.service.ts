@@ -31,7 +31,8 @@ export class ElementsService {
 
     return this.prisma.canvasElement.findMany({
       where: { boardId, deletedAt: null },
-      orderBy: { createdAt: 'asc' },
+      // Нижние слои — первыми; равенство zIndex разрешаем порядком создания.
+      orderBy: [{ zIndex: 'asc' }, { createdAt: 'asc' }, { id: 'asc' }],
     });
   }
 
@@ -68,6 +69,7 @@ export class ElementsService {
     const y = dto.y ?? 0;
 
     return this.prisma.$transaction(async (tx) => {
+      const zIndex = await this.resolveCreateZIndex(tx, boardId, dto.zIndex);
       const element = await tx.canvasElement.create({
         data: {
           boardId,
@@ -75,6 +77,7 @@ export class ElementsService {
           type: ElementType.COMMENT,
           x,
           y,
+          zIndex,
           text: dto.text,
           data: data as unknown as Prisma.InputJsonValue,
         },
@@ -146,6 +149,7 @@ export class ElementsService {
     }
 
     return this.prisma.$transaction(async (tx) => {
+      const zIndex = await this.resolveCreateZIndex(tx, boardId, dto.zIndex);
       const element = await tx.canvasElement.create({
         data: {
           boardId,
@@ -156,6 +160,7 @@ export class ElementsService {
           width: dto.width,
           height: dto.height,
           rotation: dto.rotation,
+          zIndex,
           color: dto.color,
           text: dto.text,
           data: dto.data as Prisma.InputJsonValue | undefined,
@@ -366,6 +371,7 @@ export class ElementsService {
     }
 
     return this.prisma.$transaction(async (tx) => {
+      const zIndex = await this.resolveCreateZIndex(tx, boardId, dto.zIndex);
       const element = await tx.canvasElement.create({
         data: {
           boardId,
@@ -376,6 +382,7 @@ export class ElementsService {
           width: 0,
           height: 0,
           rotation: 0,
+          zIndex,
           color: dto.color ?? DEFAULT_ARROW_COLOR,
           text: '',
           data: data as Prisma.InputJsonValue,
@@ -475,6 +482,11 @@ export class ElementsService {
       nextData.lineStyle = dto.lineStyle;
     }
 
+    const eventPayload: Record<string, unknown> = { ...nextData };
+    if (dto.zIndex !== undefined) {
+      eventPayload.zIndex = dto.zIndex;
+    }
+
     const result = await this.prisma.$transaction(async (tx) => {
       const updated = await tx.canvasElement.updateMany({
         where: {
@@ -486,6 +498,7 @@ export class ElementsService {
         data: {
           x: start.x,
           y: start.y,
+          ...(dto.zIndex !== undefined ? { zIndex: dto.zIndex } : {}),
           data: nextData as Prisma.InputJsonValue,
           version: { increment: 1 },
         },
@@ -505,7 +518,7 @@ export class ElementsService {
           elementId: arrowId,
           userId,
           type: CanvasEventType.ELEMENT_UPDATED,
-          payload: nextData as Prisma.InputJsonValue,
+          payload: eventPayload as Prisma.InputJsonValue,
           version: element.version,
         },
       });
@@ -529,6 +542,28 @@ export class ElementsService {
     }
 
     return { ...result, data: nextData };
+  }
+
+  /**
+   * Явный `zIndex` используем как есть (дубли допустимы — порядок разрешает
+   * сортировка выдачи). Без него новый элемент кладём поверх: max + 1
+   * по активным элементам доски, 0 для пустой доски.
+   */
+  private async resolveCreateZIndex(
+    tx: Prisma.TransactionClient,
+    boardId: string,
+    explicitZIndex: number | undefined,
+  ): Promise<number> {
+    if (explicitZIndex !== undefined) {
+      return explicitZIndex;
+    }
+
+    const agg = await tx.canvasElement.aggregate({
+      where: { boardId, deletedAt: null },
+      _max: { zIndex: true },
+    });
+
+    return (agg._max.zIndex ?? -1) + 1;
   }
 
   private async getActiveElement(boardId: string, elementId: string) {

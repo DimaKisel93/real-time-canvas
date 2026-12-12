@@ -89,7 +89,7 @@ export class SnapshotsService implements OnModuleInit, OnModuleDestroy {
 
     const elements = await this.prisma.canvasElement.findMany({
       where: { boardId, deletedAt: null },
-      orderBy: { createdAt: 'asc' },
+      orderBy: [{ zIndex: 'asc' }, { createdAt: 'asc' }, { id: 'asc' }],
     });
 
     const members = await this.prisma.boardMember.findMany({
@@ -113,6 +113,7 @@ export class SnapshotsService implements OnModuleInit, OnModuleDestroy {
         width: el.width,
         height: el.height,
         rotation: el.rotation,
+        zIndex: el.zIndex,
         color: el.color,
         text: el.text,
         data: el.data,
@@ -143,6 +144,7 @@ export class SnapshotsService implements OnModuleInit, OnModuleDestroy {
     const snapshot = await this.prisma.canvasSnapshot.findFirst({
       where: { boardId },
       orderBy: { sequence: 'desc' },
+      select: { sequence: true, state: true, createdAt: true },
     });
 
     if (!snapshot) {
@@ -161,12 +163,15 @@ export class SnapshotsService implements OnModuleInit, OnModuleDestroy {
 
     const elementsById = new Map<
       string,
-      { id: string } & Record<string, unknown>
+      { id: string; zIndex?: number } & Record<string, unknown>
     >(state.elements.map((el) => [el.id, el]));
 
     for (const event of events) {
       if (event.type === CanvasEventType.ELEMENT_CREATED) {
-        const el = event.payload as { id: string } & Record<string, unknown>;
+        const el = event.payload as { id: string; zIndex?: number } & Record<
+          string,
+          unknown
+        >;
         if (el && typeof el.id === 'string') {
           elementsById.set(el.id, el);
         }
@@ -179,6 +184,24 @@ export class SnapshotsService implements OnModuleInit, OnModuleDestroy {
         }
       }
     }
+
+    // После replay восстанавливаем сортировку по слоям, чтобы UI отрисовала их в правильном порядке.
+    state.elements = Array.from(elementsById.values()).sort((a, b) => {
+      const az = a.zIndex ?? 0;
+      const bz = b.zIndex ?? 0;
+      if (az !== bz) return az - bz;
+
+      // createdAt может быть Date или ISO-строкой
+      const at = a.createdAt
+        ? new Date(a.createdAt as string | Date).getTime()
+        : 0;
+      const bt = b.createdAt
+        ? new Date(b.createdAt as string | Date).getTime()
+        : 0;
+      if (at !== bt) return at - bt;
+
+      return a.id.localeCompare(b.id);
+    });
 
     return {
       sequence: snapshot.sequence,

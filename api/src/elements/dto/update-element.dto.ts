@@ -51,6 +51,16 @@ export class UpdateElementDto {
   rotation?: number;
 
   @ApiPropertyOptional({
+    description:
+      'Z-index (layer order; lower renders below higher ones, negatives allowed)',
+    example: 10,
+  })
+  @IsOptional()
+  @Type(() => Number)
+  @IsInt()
+  zIndex?: number;
+
+  @ApiPropertyOptional({
     description: 'Color (hex)',
     maxLength: 32,
     example: '#ff0000',

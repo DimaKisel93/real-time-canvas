@@ -86,6 +86,10 @@ export function setupElementsService(): any {
     );
   const updateMany = vi.fn().mockResolvedValue({ count: 1 });
   const createEvent = vi.fn().mockResolvedValue({});
+  // По умолчанию доска пустая: _max.zIndex = null → resolveCreateZIndex вернёт 0.
+  const aggregate = vi
+    .fn()
+    .mockResolvedValue({ _max: { zIndex: null as number | null } });
 
   const tx = {
     canvasElement: {
@@ -94,13 +98,21 @@ export function setupElementsService(): any {
       create,
       update,
       updateMany,
+      aggregate,
       findFirstOrThrow: vi.fn(),
     },
     canvasEvent: { create: createEvent },
   };
 
   const prisma = {
-    canvasElement: { findFirst, findMany, create, update, updateMany },
+    canvasElement: {
+      findFirst,
+      findMany,
+      create,
+      update,
+      updateMany,
+      aggregate,
+    },
     canvasEvent: { create: createEvent },
     $transaction: vi.fn(async (fn: any) => fn(tx)),
   };
@@ -125,6 +137,8 @@ export function setupElementsService(): any {
     create,
     update,
     updateMany,
+    aggregate,
+    findFirstOrThrow: tx.canvasElement.findFirstOrThrow,
     createEvent,
     assertMember,
   };
