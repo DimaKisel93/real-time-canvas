@@ -1,4 +1,5 @@
 import { BadRequestException, NotFoundException } from '@nestjs/common';
+import { BoardRole } from '../generated/prisma/client.js';
 import { describe, expect, it } from 'vitest';
 
 import { boardId, userId, setupElementsService } from './arrow-test-utils.js';
@@ -129,5 +130,89 @@ describe('ElementsService createArrow', () => {
         y2: 2,
       }),
     ).rejects.toBeInstanceOf(NotFoundException);
+  });
+
+  describe('restore', () => {
+    it('restores a soft-deleted element', async () => {
+      const { service, findFirst, tx, assertMember } = setupElementsService();
+
+      findFirst.mockResolvedValue({
+        id: 'elem-1',
+        boardId,
+        type: 'ELEMENT',
+        deletedAt: new Date('2024-01-01'),
+        version: 3,
+      });
+
+      tx.canvasElement.update.mockResolvedValue({
+        id: 'elem-1',
+        version: 4,
+      });
+
+      const result = await service.restore(boardId, 'elem-1', userId);
+
+      expect(result.id).toBe('elem-1');
+      expect(result.version).toBe(4);
+      expect(assertMember).toHaveBeenCalledWith(boardId, userId, [
+        BoardRole.OWNER,
+        BoardRole.EDITOR,
+      ]);
+    });
+
+    it('throws BadRequestException when element is not soft-deleted', async () => {
+      const { service, findFirst } = setupElementsService();
+
+      findFirst.mockResolvedValue({
+        id: 'elem-1',
+        boardId,
+        type: 'ELEMENT',
+        deletedAt: null,
+        version: 3,
+      });
+
+      await expect(
+        service.restore(boardId, 'elem-1', userId),
+      ).rejects.toBeInstanceOf(BadRequestException);
+    });
+
+    it('throws NotFoundException when element does not exist', async () => {
+      const { service, findFirst } = setupElementsService();
+
+      findFirst.mockResolvedValue(null);
+
+      await expect(
+        service.restore(boardId, 'elem-1', userId),
+      ).rejects.toBeInstanceOf(NotFoundException);
+    });
+
+    it('creates canvas event with restored payload', async () => {
+      const { service, findFirst, tx, createEvent } = setupElementsService();
+
+      findFirst.mockResolvedValue({
+        id: 'elem-1',
+        boardId,
+        type: 'ELEMENT',
+        deletedAt: new Date('2024-01-01'),
+        version: 3,
+      });
+
+      tx.canvasElement.update.mockResolvedValue({
+        id: 'elem-1',
+        version: 4,
+      });
+
+      await service.restore(boardId, 'elem-1', userId);
+
+      expect(createEvent).toHaveBeenCalledWith({
+        data: {
+          boardId,
+          elementId: 'elem-1',
+          userId,
+          type: expect.anything(),
+          payload: { restored: true },
+          version: 4,
+        },
+      });
+    });
   });
 });
