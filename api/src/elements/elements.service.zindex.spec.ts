@@ -206,7 +206,11 @@ describe('ElementsService zIndex', () => {
 
     const elements = await service.findAll(boardId, userId);
 
-    expect((elements as { id: string }[]).map((e) => e.id)).toEqual(['c', 'b', 'a']);
+    expect((elements as { id: string }[]).map((e) => e.id)).toEqual([
+      'c',
+      'b',
+      'a',
+    ]);
     expect(prisma.canvasElement.findMany).toHaveBeenCalledWith(
       expect.objectContaining({
         orderBy: [{ zIndex: 'asc' }, { createdAt: 'asc' }, { id: 'asc' }],

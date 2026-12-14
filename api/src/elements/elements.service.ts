@@ -18,6 +18,7 @@ import type { CreateCommentDto } from './dto/create-comment.dto.js';
 import type { CreateArrowDto } from './dto/create-arrow.dto.js';
 import type { UpdateArrowDto } from './dto/update-arrow.dto.js';
 import type { UpdateElementDto } from './dto/update-element.dto.js';
+import type { RebaseElementDto } from './dto/rebase-element.dto.js';
 
 @Injectable()
 export class ElementsService {
@@ -821,7 +822,7 @@ export class ElementsService {
           boardId,
           elementId,
           userId,
-          type: CanvasEventType.ELEMENT_UPDATED,
+          type: CanvasEventType.ELEMENT_RESTORED,
           payload: { restored: true } as Prisma.InputJsonValue,
           version: result.version,
         },
@@ -831,5 +832,78 @@ export class ElementsService {
     });
 
     return updated;
+  }
+
+  async rebase(
+    boardId: string,
+    elementId: string,
+    userId: string,
+    dto: RebaseElementDto,
+  ) {
+    await this.boardsService.assertMember(boardId, userId, [
+      BoardRole.OWNER,
+      BoardRole.EDITOR,
+    ]);
+
+    const current = await this.prisma.canvasElement.findFirst({
+      where: { id: elementId, boardId, deletedAt: null },
+    });
+
+    if (!current || current.deletedAt) {
+      throw new NotFoundException('Element not found');
+    }
+
+    const merged: Record<string, unknown> = {
+      x: dto.x ?? current.x,
+      y: dto.y ?? current.y,
+      width: dto.width ?? current.width,
+      height: dto.height ?? current.height,
+      rotation: dto.rotation ?? current.rotation,
+      zIndex: dto.zIndex ?? current.zIndex,
+      color: dto.color ?? current.color,
+      text: dto.text ?? current.text,
+    };
+
+    const mergedData: Record<string, unknown> | undefined =
+      dto.data !== undefined
+        ? { ...(current.data as Record<string, unknown>), ...dto.data }
+        : (current.data as Record<string, unknown> | undefined);
+
+    if (mergedData !== undefined) {
+      merged.data = mergedData;
+    }
+
+    if (
+      (current.type === ElementType.ARROW ||
+        current.type === ElementType.COMMENT) &&
+      mergedData !== undefined
+    ) {
+      this.validateElementData(current.type, mergedData);
+    }
+
+    const result = await this.prisma.$transaction(async (tx) => {
+      const updated = await tx.canvasElement.update({
+        where: { id: elementId },
+        data: {
+          ...merged,
+          version: { increment: 1 },
+        },
+      });
+
+      await tx.canvasEvent.create({
+        data: {
+          boardId,
+          elementId,
+          userId,
+          type: CanvasEventType.ELEMENT_UPDATED,
+          payload: merged as Prisma.InputJsonValue,
+          version: updated.version,
+        },
+      });
+
+      return updated;
+    });
+
+    return result;
   }
 }

@@ -215,4 +215,167 @@ describe('ElementsService createArrow', () => {
       });
     });
   });
+
+  describe('rebase', () => {
+    it('merges client patch onto current element state', async () => {
+      const { service, findFirst, tx, createEvent } = setupElementsService();
+
+      findFirst.mockResolvedValue({
+        id: 'elem-1',
+        boardId,
+        type: 'ELEMENT',
+        x: 10,
+        y: 20,
+        width: 100,
+        height: 80,
+        rotation: 0,
+        zIndex: 5,
+        color: '#ff0000',
+        text: 'server text',
+        data: { serverKey: 'serverValue' },
+        deletedAt: null,
+        version: 5,
+      });
+
+      tx.canvasElement.update.mockResolvedValue({
+        id: 'elem-1',
+        version: 6,
+      });
+
+      const result = await service.rebase(boardId, 'elem-1', userId, {
+        x: 100,
+        color: '#00ff00',
+      });
+
+      expect(result.version).toBe(6);
+      expect(tx.canvasElement.update).toHaveBeenCalledWith({
+        where: { id: 'elem-1' },
+        data: expect.objectContaining({
+          x: 100,
+          y: 20,
+          width: 100,
+          height: 80,
+          rotation: 0,
+          zIndex: 5,
+          color: '#00ff00',
+          text: 'server text',
+          data: { serverKey: 'serverValue' },
+          version: { increment: 1 },
+        }),
+      });
+      expect(createEvent).toHaveBeenCalledWith({
+        data: expect.objectContaining({
+          boardId,
+          elementId: 'elem-1',
+          userId,
+          type: expect.anything(),
+          payload: expect.objectContaining({
+            x: 100,
+            color: '#00ff00',
+            y: 20,
+          }),
+          version: 6,
+        }),
+      });
+    });
+
+    it('shallow merges data when client provides data', async () => {
+      const { service, findFirst, tx } = setupElementsService();
+
+      findFirst.mockResolvedValue({
+        id: 'elem-1',
+        boardId,
+        type: 'ARROW',
+        x: 0,
+        y: 0,
+        width: 0,
+        height: 0,
+        rotation: 0,
+        zIndex: 0,
+        color: '#000000',
+        text: null,
+        data: {
+          x1: 0,
+          y1: 0,
+          x2: 100,
+          y2: 100,
+          serverKey: 'serverValue',
+          sharedKey: 'server',
+        },
+        deletedAt: null,
+        version: 5,
+      });
+
+      tx.canvasElement.update.mockResolvedValue({ id: 'elem-1', version: 6 });
+
+      await service.rebase(boardId, 'elem-1', userId, {
+        data: { x1: 50, sharedKey: 'client' },
+      });
+
+      expect(tx.canvasElement.update).toHaveBeenCalledWith({
+        where: { id: 'elem-1' },
+        data: expect.objectContaining({
+          data: {
+            x1: 50,
+            y1: 0,
+            x2: 100,
+            y2: 100,
+            serverKey: 'serverValue',
+            sharedKey: 'client',
+          },
+        }),
+      });
+    });
+
+    it('throws NotFoundException when element does not exist', async () => {
+      const { service, findFirst } = setupElementsService();
+
+      findFirst.mockResolvedValue(null);
+
+      await expect(
+        service.rebase(boardId, 'missing', userId, { x: 10 }),
+      ).rejects.toBeInstanceOf(NotFoundException);
+    });
+
+    it('throws NotFoundException when element is soft-deleted', async () => {
+      const { service, findFirst } = setupElementsService();
+
+      findFirst.mockResolvedValue({
+        id: 'elem-1',
+        boardId,
+        type: 'ELEMENT',
+        deletedAt: new Date(),
+        version: 5,
+      });
+
+      await expect(
+        service.rebase(boardId, 'elem-1', userId, { x: 10 }),
+      ).rejects.toBeInstanceOf(NotFoundException);
+    });
+
+    it('validates merged data for arrow when data provided', async () => {
+      const { service, findFirst } = setupElementsService();
+
+      findFirst.mockResolvedValue({
+        id: 'elem-1',
+        boardId,
+        type: 'ARROW',
+        x: 0,
+        y: 0,
+        width: 0,
+        height: 0,
+        rotation: 0,
+        zIndex: 0,
+        color: '#000000',
+        text: null,
+        data: undefined,
+        deletedAt: null,
+        version: 5,
+      });
+
+      await expect(
+        service.rebase(boardId, 'elem-1', userId, { data: { color: '#f00' } }),
+      ).rejects.toBeInstanceOf(BadRequestException);
+    });
+  });
 });

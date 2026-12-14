@@ -14,6 +14,7 @@ import { CreateCommentDto } from './dto/create-comment.dto.js';
 import { CreateArrowDto } from './dto/create-arrow.dto.js';
 import { UpdateArrowDto } from './dto/update-arrow.dto.js';
 import { UpdateElementDto } from './dto/update-element.dto.js';
+import { RebaseElementDto } from './dto/rebase-element.dto.js';
 import { ElementsService } from './elements.service.js';
 
 @Controller('boards/:boardId/elements')
@@ -54,6 +55,16 @@ export class ElementsController {
     @Body() dto: UpdateElementDto,
   ) {
     return this.elementsService.update(boardId, elementId, userId, dto);
+  }
+
+  @Post(':elementId/rebase')
+  rebase(
+    @Param('boardId', ParseUUIDPipe) boardId: string,
+    @Param('elementId', ParseUUIDPipe) elementId: string,
+    @CurrentUserId() userId: string,
+    @Body() dto: RebaseElementDto,
+  ) {
+    return this.elementsService.rebase(boardId, elementId, userId, dto);
   }
 
   @Delete(':elementId')
