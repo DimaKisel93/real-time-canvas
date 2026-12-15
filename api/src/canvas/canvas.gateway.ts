@@ -27,6 +27,7 @@ import { BoardRoomDto } from './dto/board-room.dto.js';
 import { WsCreateElementDto } from './dto/ws-create-element.dto.js';
 import { WsDeleteElementDto } from './dto/ws-delete-element.dto.js';
 import { WsUpdateElementDto } from './dto/ws-update-element.dto.js';
+import { WsCursorMoveDto } from './dto/ws-cursor-move.dto.js';
 import { boardRoom, CanvasEvents } from './canvas.events.js';
 
 type SocketData = {
@@ -165,6 +166,31 @@ export class CanvasGateway
       ok: true as const,
       boardId: body.boardId,
     };
+  }
+
+  @SubscribeMessage(CanvasEvents.CURSOR_MOVE)
+  cursorMove(
+    @ConnectedSocket() client: AuthedSocket,
+    @MessageBody() body: WsCursorMoveDto,
+  ) {
+    const user = this.requireUser(client);
+    this.assertInBoard(client, body.boardId);
+
+    const payload = {
+      boardId: body.boardId,
+      userId: user.id,
+      user: {
+        id: user.id,
+        email: user.email,
+        displayName: body.displayName,
+      },
+      x: body.x,
+      y: body.y,
+    };
+
+    client.to(boardRoom(body.boardId)).emit(CanvasEvents.CURSOR_MOVE, payload);
+
+    return { ok: true as const };
   }
 
   @SubscribeMessage(CanvasEvents.ELEMENT_CREATE)
