@@ -16,4 +16,8 @@ export const CanvasEvents = {
   ELEMENT_UPDATED: 'element:updated',
   ELEMENT_DELETED: 'element:deleted',
   ELEMENT_CONFLICT: 'element:conflict',
+  SELECTION_ADD: 'selection:add',
+  SELECTION_REMOVE: 'selection:remove',
+  SELECTION_CLEAR: 'selection:clear',
+  SELECTION_CHANGE: 'selection:change',
 } as const;

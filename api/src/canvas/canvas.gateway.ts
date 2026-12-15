@@ -28,6 +28,7 @@ import { WsCreateElementDto } from './dto/ws-create-element.dto.js';
 import { WsDeleteElementDto } from './dto/ws-delete-element.dto.js';
 import { WsUpdateElementDto } from './dto/ws-update-element.dto.js';
 import { WsCursorMoveDto } from './dto/ws-cursor-move.dto.js';
+import { WsSelectionDto } from './dto/ws-selection.dto.js';
 import { boardRoom, CanvasEvents } from './canvas.events.js';
 
 type SocketData = {
@@ -193,6 +194,74 @@ export class CanvasGateway
     return { ok: true as const };
   }
 
+  @SubscribeMessage(CanvasEvents.SELECTION_ADD)
+  selectionAdd(
+    @ConnectedSocket() client: AuthedSocket,
+    @MessageBody() body: WsSelectionDto,
+  ) {
+    const user = this.requireUser(client);
+    this.assertInBoard(client, body.boardId);
+
+    const selections = this.getBoardSelections(body.boardId);
+    const current = new Set<string>(selections.get(user.id) ?? []);
+    for (const elementId of body.elementIds) {
+      current.add(elementId);
+    }
+    this.setBoardSelections(body.boardId, user.id, current);
+
+    const payload = this.selectionPayload(body.boardId, user, current);
+    client
+      .to(boardRoom(body.boardId))
+      .emit(CanvasEvents.SELECTION_CHANGE, payload);
+
+    return { ok: true as const, ...payload };
+  }
+
+  @SubscribeMessage(CanvasEvents.SELECTION_REMOVE)
+  selectionRemove(
+    @ConnectedSocket() client: AuthedSocket,
+    @MessageBody() body: WsSelectionDto,
+  ) {
+    const user = this.requireUser(client);
+    this.assertInBoard(client, body.boardId);
+
+    const selections = this.getBoardSelections(body.boardId);
+    const current = new Set<string>(selections.get(user.id) ?? []);
+    for (const elementId of body.elementIds) {
+      current.delete(elementId);
+    }
+    this.setBoardSelections(body.boardId, user.id, current);
+
+    const payload = this.selectionPayload(body.boardId, user, current);
+    client
+      .to(boardRoom(body.boardId))
+      .emit(CanvasEvents.SELECTION_CHANGE, payload);
+
+    return { ok: true as const, ...payload };
+  }
+
+  @SubscribeMessage(CanvasEvents.SELECTION_CLEAR)
+  selectionClear(
+    @ConnectedSocket() client: AuthedSocket,
+    @MessageBody() body: BoardRoomDto,
+  ) {
+    const user = this.requireUser(client);
+    this.assertInBoard(client, body.boardId);
+
+    this.setBoardSelections(body.boardId, user.id, new Set<string>());
+
+    const payload = this.selectionPayload(
+      body.boardId,
+      user,
+      new Set<string>(),
+    );
+    client
+      .to(boardRoom(body.boardId))
+      .emit(CanvasEvents.SELECTION_CHANGE, payload);
+
+    return { ok: true as const, ...payload };
+  }
+
   @SubscribeMessage(CanvasEvents.ELEMENT_CREATE)
   async createElement(
     @ConnectedSocket() client: AuthedSocket,
@@ -301,6 +370,45 @@ export class CanvasGateway
     } catch (error) {
       throw this.toWsException(error);
     }
+  }
+
+  private selectionsMap = new Map<string, Map<string, Set<string>>>();
+
+  private getBoardSelections(boardId: string): Map<string, Set<string>> {
+    const map = this.selectionsMap;
+    return map.get(boardId) ?? new Map();
+  }
+
+  private setBoardSelections(
+    boardId: string,
+    userId: string,
+    elementIds: Set<string>,
+  ): void {
+    if (!this.selectionsMap.has(boardId)) {
+      this.selectionsMap.set(boardId, new Map());
+    }
+    const boardMap = this.selectionsMap.get(boardId)!;
+    let current = boardMap.get(userId);
+    if (current === undefined) {
+      current = new Set<string>();
+    }
+    for (const id of elementIds) {
+      current.add(id);
+    }
+    boardMap.set(userId, current);
+  }
+
+  private selectionPayload(
+    boardId: string,
+    user: AuthUser,
+    elements: Set<string>,
+  ): Record<string, unknown> {
+    return {
+      boardId,
+      userId: user.id,
+      user: { id: user.id, email: user.email, displayName: user.displayName },
+      elements: Array.from(elements),
+    };
   }
 
   private extractToken(client: Socket): string | undefined {
