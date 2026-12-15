@@ -29,6 +29,7 @@ import { WsDeleteElementDto } from './dto/ws-delete-element.dto.js';
 import { WsUpdateElementDto } from './dto/ws-update-element.dto.js';
 import { WsCursorMoveDto } from './dto/ws-cursor-move.dto.js';
 import { WsSelectionDto } from './dto/ws-selection.dto.js';
+import { WsTypingDto } from './dto/ws-typing.dto.js';
 import { boardRoom, CanvasEvents } from './canvas.events.js';
 
 type SocketData = {
@@ -260,6 +261,59 @@ export class CanvasGateway
       .emit(CanvasEvents.SELECTION_CHANGE, payload);
 
     return { ok: true as const, ...payload };
+  }
+
+  @SubscribeMessage(CanvasEvents.TYPING_START)
+  typingStart(
+    @ConnectedSocket() client: AuthedSocket,
+    @MessageBody() body: WsTypingDto,
+  ) {
+    const user = this.requireUser(client);
+    this.assertInBoard(client, body.boardId);
+
+    const payload = {
+      boardId: body.boardId,
+      elementId: body.elementId,
+      userId: user.id,
+      user: {
+        id: user.id,
+        email: user.email,
+        displayName: body.displayName,
+      },
+    };
+
+    client
+      .to(boardRoom(body.boardId))
+      .emit(CanvasEvents.TYPING_INDICATOR, payload);
+
+    return { ok: true as const };
+  }
+
+  @SubscribeMessage(CanvasEvents.TYPING_STOP)
+  typingStop(
+    @ConnectedSocket() client: AuthedSocket,
+    @MessageBody() body: WsTypingDto,
+  ) {
+    const user = this.requireUser(client);
+    this.assertInBoard(client, body.boardId);
+
+    const payload = {
+      boardId: body.boardId,
+      elementId: body.elementId,
+      userId: user.id,
+      user: {
+        id: user.id,
+        email: user.email,
+        displayName: body.displayName,
+      },
+      stopped: true,
+    };
+
+    client
+      .to(boardRoom(body.boardId))
+      .emit(CanvasEvents.TYPING_INDICATOR, payload);
+
+    return { ok: true as const };
   }
 
   @SubscribeMessage(CanvasEvents.ELEMENT_CREATE)

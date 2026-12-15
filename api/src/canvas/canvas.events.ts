@@ -20,4 +20,7 @@ export const CanvasEvents = {
   SELECTION_REMOVE: 'selection:remove',
   SELECTION_CLEAR: 'selection:clear',
   SELECTION_CHANGE: 'selection:change',
+  TYPING_START: 'typing:start',
+  TYPING_STOP: 'typing:stop',
+  TYPING_INDICATOR: 'typing:indicator',
 } as const;
