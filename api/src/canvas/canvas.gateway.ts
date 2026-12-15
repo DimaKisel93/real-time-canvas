@@ -91,7 +91,7 @@ export class CanvasGateway
     this.logger.log(`Socket connected: ${user.email} (${client.id})`);
   }
 
-  handleDisconnect(client: AuthedSocket) {
+  async handleDisconnect(client: AuthedSocket) {
     const user = client.data?.user;
     const boardIds = client.data?.boardIds;
     if (!user || !boardIds) {
@@ -99,10 +99,16 @@ export class CanvasGateway
     }
 
     for (const boardId of boardIds) {
-      void this.presenceService.leave(boardId, user.id);
+      await this.presenceService.leave(boardId, user.id);
+
+      const online = await this.presenceService.getOnline(boardId);
       client.to(boardRoom(boardId)).emit(CanvasEvents.PRESENCE_LEFT, {
         boardId,
         user: this.publicUser(user),
+      });
+      this.server.to(boardRoom(boardId)).emit(CanvasEvents.PRESENCE_LIST, {
+        boardId,
+        online,
       });
     }
 
@@ -110,7 +116,7 @@ export class CanvasGateway
   }
 
   @SubscribeMessage(CanvasEvents.BOARD_JOIN)
-  async joinBoard(
+  async handleBoardJoin(
     @ConnectedSocket() client: AuthedSocket,
     @MessageBody() body: BoardRoomDto,
   ) {
@@ -129,7 +135,7 @@ export class CanvasGateway
       boardId: body.boardId,
       user: this.publicUser(user),
     });
-    client.to(boardRoom(body.boardId)).emit(CanvasEvents.PRESENCE_LIST, {
+    this.server.to(boardRoom(body.boardId)).emit(CanvasEvents.PRESENCE_LIST, {
       boardId: body.boardId,
       online,
     });
@@ -145,7 +151,7 @@ export class CanvasGateway
   }
 
   @SubscribeMessage(CanvasEvents.BOARD_LEAVE)
-  async leaveBoard(
+  async handleBoardLeave(
     @ConnectedSocket() client: AuthedSocket,
     @MessageBody() body: BoardRoomDto,
   ) {
@@ -155,19 +161,32 @@ export class CanvasGateway
 
     await this.presenceService.leave(body.boardId, user.id);
 
+    const online = await this.presenceService.getOnline(body.boardId);
     client.to(boardRoom(body.boardId)).emit(CanvasEvents.PRESENCE_LEFT, {
       boardId: body.boardId,
       user: this.publicUser(user),
     });
-    client.to(boardRoom(body.boardId)).emit(CanvasEvents.PRESENCE_LIST, {
+    this.server.to(boardRoom(body.boardId)).emit(CanvasEvents.PRESENCE_LIST, {
       boardId: body.boardId,
-      online: await this.presenceService.getOnline(body.boardId),
+      online,
     });
 
     return {
       ok: true as const,
       boardId: body.boardId,
     };
+  }
+
+  @SubscribeMessage(CanvasEvents.PRESENCE_LIST)
+  async handlePresenceList(
+    @ConnectedSocket() client: AuthedSocket,
+    @MessageBody() body: BoardRoomDto,
+  ) {
+    this.requireUser(client);
+    this.assertInBoard(client, body.boardId);
+
+    const online = await this.presenceService.getOnline(body.boardId);
+    return { boardId: body.boardId, online };
   }
 
   @SubscribeMessage(CanvasEvents.CURSOR_MOVE)
