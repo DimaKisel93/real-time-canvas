@@ -116,7 +116,7 @@ export class CanvasGateway
   }
 
   @SubscribeMessage(CanvasEvents.BOARD_JOIN)
-  async handleBoardJoin(
+  async joinBoard(
     @ConnectedSocket() client: AuthedSocket,
     @MessageBody() body: BoardRoomDto,
   ) {
