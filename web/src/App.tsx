@@ -1,7 +1,10 @@
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { useAuth } from './features/auth/lib/useAuth';
 import { useCanvas } from './features/canvas/lib/useCanvas';
+import { useBoards } from './features/boards/lib';
+import { NEW_BOARD_TITLE, DEFAULT_VISIBILITY } from './features/boards/constants';
 import { LoginForm, RegisterForm } from './features/auth/ui';
+import { BoardsList } from './features/boards/ui';
 import {
   BoardHeader,
   ElementsList,
@@ -13,10 +16,37 @@ import {
 
 export default function App() {
   const { user, loading: authLoading, logout } = useAuth();
+  const { boards, fetchBoards, createBoard, joinBoard } = useBoards();
   const [boardId, setBoardId] = useState<string | null>(null);
   const [newElement, setNewElement] = useState({ type: 'text', x: 100, y: 100 });
 
+  useEffect(() => {
+    if (!user) return;
+    fetchBoards();
+  }, [user, fetchBoards]);
+
   const { elements, cursors, selections, onlineUsers, joined, createElement, clearSelection } = useCanvas(boardId, user);
+
+  const handleCreateBoard = async () => {
+    try {
+      await createBoard({ title: NEW_BOARD_TITLE, visibility: DEFAULT_VISIBILITY });
+    } catch (err) {
+      console.error('Failed to create board:', err);
+    }
+  };
+
+  const handleJoinBoard = async (id: string) => {
+    try {
+      const joinedId = await joinBoard({ inviteCode: id });
+      setBoardId(joinedId);
+    } catch (err) {
+      console.error('Failed to join board:', err);
+    }
+  };
+
+  const handleCloseBoard = () => {
+    setBoardId(null);
+  };
 
   if (user) {
     return (
@@ -27,7 +57,7 @@ export default function App() {
           <div className="space-y-4">
             <h2 className="text-xl mb-2">Join a board</h2>
             <button
-              onClick={() => setBoardId(null)}
+              onClick={handleCloseBoard}
               className="btn-outline"
             >
               Close
@@ -38,11 +68,14 @@ export default function App() {
         <section id="boards" className="mb-8">
           <h2 className="text-xl mb-4">Your boards</h2>
           {authLoading && <p>Logging in…</p>}
-          {boardId ? (
-            <div className="border border-gray-200 rounded p-4 mb-4">
-              <h3 className="font-medium">Board <span className="font-mono">{boardId}</span></h3>
-              <button onClick={() => setBoardId(null)} className="btn-outline">Close</button>
-            </div>
+          {boards.length > 0 ? (
+            <BoardsList
+              boards={boards}
+              onCreate={handleCreateBoard}
+              onJoin={handleJoinBoard}
+              activeBoardId={boardId}
+              onClose={handleCloseBoard}
+            />
           ) : (
             <ul>
               <li>Create a new board</li>
@@ -53,11 +86,9 @@ export default function App() {
         {boardId && (
           <div className="bg-gray-50 rounded p-4 mb-6">
             <h2 className="text-lg mb-2">Join board <span className="font-mono">{boardId}</span></h2>
-            <button onClick={() => setBoardId(null)} className="btn-outline">Close</button>
+            <button onClick={handleCloseBoard} className="btn-outline">Close</button>
           </div>
         )}
-
-
 
         <ElementsList elements={elements} />
 
@@ -87,6 +118,7 @@ export default function App() {
         <RegisterForm />
 
         <LoginForm />
+
       </div>
     );
   }

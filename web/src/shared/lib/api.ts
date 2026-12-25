@@ -3,6 +3,26 @@
  * Handles authenticated requests to NestJS API endpoints.
  */
 
+export interface Board {
+  id: string;
+  title: string;
+  visibility: string;
+}
+
+export interface BoardsPage {
+  boards: Board[];
+  total: number;
+}
+
+export interface CreateBoardDto {
+  title: string;
+  visibility?: 'PUBLIC' | 'PRIVATE';
+}
+
+export interface JoinBoardDto {
+  inviteCode?: string;
+}
+
 const BASE_URL = import.meta.env.VITE_API_BASE_URL || 'http://localhost:3000';
 
 class ApiClient {
@@ -66,6 +86,41 @@ class ApiClient {
 
   delete(endpoint: string): Promise<void> {
     return this.request<void>(endpoint, { method: 'DELETE' });
+  }
+
+  patch<T, D>(endpoint: string, data: D): Promise<T> {
+    return this.request<T>(endpoint, {
+      method: 'PATCH',
+      body: JSON.stringify(data),
+    });
+  }
+
+  async getBoards(): Promise<BoardsPage> {
+    return this.get<BoardsPage>('/boards');
+  }
+
+  async createBoard(dto: CreateBoardDto): Promise<Board> {
+    return this.post<Board>('/boards', dto);
+  }
+
+  async joinBoard(dto: JoinBoardDto): Promise<{ boardId: string }> {
+    return this.post<{ boardId: string }>('/boards/join', dto);
+  }
+
+  async getBoard(id: string): Promise<Board> {
+    return this.get<Board>(`/boards/${id}`);
+  }
+
+  async updateBoard(id: string, dto: { title?: string; visibility?: string }): Promise<Board> {
+    return this.patch<Board, { title?: string; visibility?: string }>(`/boards/${id}`, dto);
+  }
+
+  async deleteBoard(id: string): Promise<void> {
+    return this.delete(`/boards/${id}`);
+  }
+
+  async getBoardMembers(id: string): Promise<{ members: Array<{ id: string; userId: string; role: string; displayName?: string }> }> {
+    return this.get(`/boards/${id}/members`);
   }
 }
 

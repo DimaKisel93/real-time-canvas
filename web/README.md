@@ -34,6 +34,14 @@ web/
 │   │       │   ├── SelectionsList.tsx
 │   │       │   └── CanvasActions.tsx
 │   │       └── index.ts       # Barrel exports
+│   │   │
+│   │   ├── boards/            # Boards feature
+│   │   │   ├── lib/           # useBoards hook
+│   │   │   │   ├── useBoards.ts
+│   │   │   │   └── index.ts   # Barrel exports
+│   │   │   └── ui/            # Boards UI components
+│   │   │       ├── BoardsList.tsx
+│   │   │       └── index.ts   # Barrel exports
 │   │
 │   ├── entities/              # Entity definitions
 │   │   ├── user/              # AuthUser, AuthUserPublic
